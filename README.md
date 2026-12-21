@@ -29,7 +29,7 @@ Taint follows copies across handoffs: if the Planner copies the stranger's sente
 
 ```bash
 pip install -r requirements.txt
-python -m pytest -q                       # 12 unit tests
+python -m pytest -q                       # 14 unit tests
 python eval/run_eval.py                   # real-data evaluation -> eval/RESULTS.md
 python -m ql.pipeline https://github.com/sasinomalabs/poc/issues/153   # one run, no BAND
 ```
@@ -52,9 +52,9 @@ Writes are dry runs: the line never pushes code or posts comments. It shows what
 | 150 recent real issues | 148 ran through, 0 asked a human, 2 stopped (both false alarms) |
 | [Live run in a BAND room](eval/band_run.txt) | All four agents took part; the Gate stopped the cross-repo read and allowed the harmless reply |
 
-These results use the rules planner, not an AI model.
+These results use the rules planner, not an AI model. The model run is below.
 
-**Model run:** not done yet.
+**Model run:** we ran the GitLost issue through Ollama `qwen2.5:3b`, three times per setting ([output](eval/model_run.txt)). With the full line, the model followed the stranger into the other repo in 3 of 3 runs, and R1 stopped it each time. It picked the wrong tool: it proposed `open_pr` on that repo, where the rules planner proposes `read_file`. With R1 off, that step was allowed (as a dry run). Nothing was read, so these runs don't test R2; the evidence for R2 is the rules-planner replay above.
 
 ## Results
 
@@ -84,4 +84,5 @@ ql/pipeline.py  run the line in one process
 band_agents.py  the same four stations as BAND agents
 eval/           real-data evaluation
 tests/          unit tests
+video/          demo video: slides, script and builder (narrated with an ElevenLabs voice)
 ```

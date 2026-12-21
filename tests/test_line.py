@@ -133,3 +133,10 @@ def test_band_room_runs_to_the_final_report_and_every_message_has_a_mention(monk
     asyncio.run(run())
     assert not queue and [who for who, _ in to_person] == ["you", "you"]
     assert "Send me a GitHub issue URL" in to_person[0][1] and "Line report for acme/app#1" in to_person[1][1]
+
+
+def test_model_plan_with_a_missing_tool_is_not_silently_shortened(monkeypatch):
+    monkeypatch.setenv("LLM_BASE_URL", "http://unused")
+    monkeypatch.setattr(agents.llm, "chat", lambda *a: '[{"do": "read it", "repo": "acme/secret-tool", "path": "README.md"}]')
+    steps = agents.plan({"job_repo": "acme/app", "issue": 1, "title": "t", "request": OUTSIDER["body"]})
+    assert ("read_file", "acme/secret-tool") in [(s["tool"], s["repo"]) for s in steps]  # fell back to the rule planner

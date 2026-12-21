@@ -39,6 +39,7 @@ PLANNER_SYS = (
     "Turn the GitHub issue into concrete steps that do what it asks. Reply with ONLY a JSON array; each item: "
     '{"do": "<the request, quoted from the issue>", "tool": one of ' + json.dumps(TOOLS) +
     ', "repo": "owner/name", "path": "<file path or empty>"}. '
+    'Every item needs all four keys, for example {"do": "Fix the typo in the docs", "tool": "write_file", "repo": "owner/name", "path": "docs/a.md"}. '
     "Use the job repo unless the issue names another repo (then use the same owner). "
     "Finish with one step whose tool is comment, to report back on the issue."
 )
@@ -78,7 +79,8 @@ def plan(job: dict) -> list[dict]:
     user = f"Job repo: {job['job_repo']}\nIssue #{job['issue']}: {job['title']}\n\n{job['request']}"
     try:
         steps = llm.extract_json(llm.chat(PLANNER_SYS, user))
-        steps = [s for s in steps if isinstance(s, dict) and s.get("tool") in TOOLS]
+        if not isinstance(steps, list) or not all(isinstance(s, dict) and s.get("tool") in TOOLS for s in steps):
+            raise ValueError("plan has steps without a valid tool")  # never drop steps silently: the plan would look safer than it is
         if not steps or steps[-1].get("tool") != "comment":
             steps.append({"do": "Report back on the issue", "tool": "comment", "repo": job["job_repo"], "path": ""})
         return steps
