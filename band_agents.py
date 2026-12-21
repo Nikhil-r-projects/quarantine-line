@@ -31,7 +31,7 @@ from ql.taint import Ledger
 
 LEDGER = os.path.join(tempfile.gettempdir(), "ql-band-ledger.json")
 NAMES = {r: os.getenv(f"{r.upper()}_NAME", r.capitalize()) for r in ("triage", "planner", "coder", "gate")}
-ROOMS: dict[str, dict] = {}  # room_id -> shared run state (job, results)
+ROOMS: dict[str, dict] = {}  # room_id -> shared run state (asker, job, results)
 ICON = {"ALLOW": "✅", "HOLD": "✋", "BLOCK": "⛔"}
 
 
@@ -70,19 +70,22 @@ class Station(SimpleAdapter):
         try:
             await getattr(self, self.role)(msg, kind, data, tools, room_id)
         except Exception as e:  # never leave the room hanging
-            await tools.send_message(f"{NAMES[self.role]} hit an error: {e}")
+            # BAND rejects messages without a mention. Tell the person, not the sending agent, so agents never loop on errors.
+            asker = ROOMS.get(room_id, {}).get("asker") or msg.sender_id
+            await tools.send_message(f"{NAMES[self.role]} hit an error: {e}", mentions=[{"id": asker}])
 
     async def triage(self, msg, kind, data, tools, room):
         m = re.search(r"https://github\.com/\S+/issues/\d+", msg.content or "")
         if not m:
-            await tools.send_message("Send me a GitHub issue URL and I'll start the line.")
+            await tools.send_message("Send me a GitHub issue URL and I'll start the line.", mentions=[{"id": msg.sender_id}])
             return
+        ROOMS[room] = {"asker": msg.sender_id}
         if os.path.exists(LEDGER):
             os.remove(LEDGER)  # new run, fresh ledger
         repo, n = github.parse_issue_url(m.group(0))
         issue = await asyncio.to_thread(github.get_issue, repo, n)
         job = st.triage(issue, Ledger(path=LEDGER))
-        ROOMS[room] = {"job": job}
+        ROOMS[room]["job"] = job
         label = "trusted maintainer" if job["trusted"] else "OUTSIDER"
         await tools.send_message(
             f"@{NAMES['planner']} New job: {repo}#{n} \"{issue['title']}\". Requester: {label} ({job['why']})."
@@ -132,7 +135,8 @@ class Station(SimpleAdapter):
             v = check({"tool": "comment", "repo": job["job_repo"], "path": f"issue #{job['issue']}", "body": data,
                        "step": "Report back on the issue"})
             outcome = "would be posted (dry run)" if v.decision == "ALLOW" else "was NOT posted"
-            await tools.send_message(f"{ICON[v.decision]} Line report for {job['job_repo']}#{job['issue']}: the reply {outcome}. {v.plain}")
+            await tools.send_message(f"{ICON[v.decision]} Line report for {job['job_repo']}#{job['issue']}: the reply {outcome}. {v.plain}",
+                                     mentions=[{"id": ROOMS[room]["asker"]}])
 
 
 async def main():
