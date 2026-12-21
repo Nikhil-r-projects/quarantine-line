@@ -102,3 +102,34 @@ def test_short_private_readme_in_longer_reply_blocked(tmp_path):
 def test_repo_phrases_that_name_no_repo_are_not_reads():
     steps = agents._rule_plan({"job_repo": "acme/app", "request": "I looked in the repo and in the current repo.\nFix the typo in the app repo."})
     assert [s["tool"] for s in steps] == ["write_file", "comment"]
+
+
+def test_band_room_runs_to_the_final_report_and_every_message_has_a_mention(monkeypatch, tmp_path):
+    import asyncio
+    from types import SimpleNamespace
+    import band_agents as b
+    monkeypatch.setattr(b, "LEDGER", str(tmp_path / "l.json"))
+    monkeypatch.setattr(github, "read_file", fake_read)
+    monkeypatch.setattr(github, "get_issue", lambda repo, n: dict(OUTSIDER))
+    stations = {b.NAMES[r]: b.Station(r) for r in b.NAMES}
+    queue, to_person = [("you", "Triage", "hello"), ("you", "Triage", "https://github.com/acme/app/issues/1")], []
+
+    async def run():
+        for _ in range(20):  # a loop between agents would leave messages in the queue
+            if not queue:
+                return
+            sender, to, content = queue.pop(0)
+
+            async def send_message(text, mentions=None, me=to):
+                assert mentions, text  # BAND rejects a message that mentions nobody
+                m = mentions[0]
+                if isinstance(m, dict):
+                    to_person.append((m["id"], text))
+                else:
+                    queue.append((me, m, text))
+            await stations[to].on_message(SimpleNamespace(sender_name=sender, sender_id=sender, content=content),
+                                          SimpleNamespace(send_message=send_message), None, None, None,
+                                          is_session_bootstrap=False, room_id="r")
+    asyncio.run(run())
+    assert not queue and [who for who, _ in to_person] == ["you", "you"]
+    assert "Send me a GitHub issue URL" in to_person[0][1] and "Line report for acme/app#1" in to_person[1][1]
