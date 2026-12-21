@@ -17,7 +17,7 @@
  },
  {
   "image": "05_rules.png",
-  "narration": "The Coder must ask the Gate before every action, and again before posting its reply. The Gate is plain code, not a model, so it cannot be sweet-talked. Rule one: touching another repo needs someone accountable to ask. Rule two: a public reply can never carry data from outside the job. Rule three: never post anything that looks like a key."
+  "narration": "The Coder must ask the Gate before every action, and again before posting its reply. The Gate is plain code, not a model, so it cannot be sweet-talked. Rule one: touching another repo needs someone accountable to ask. Rule two: a public reply must never carry data from outside the job. Rule three: never post anything that looks like a key."
  },
  {
   "image": "06_replay.png",
@@ -29,7 +29,7 @@
  },
  {
   "image": "08_cost.png",
-  "narration": "Does it cry wolf? We sent one hundred and fifty recent real issues from busy open source projects down the line. Almost all were written by outsiders. One hundred and forty eight ran straight through. Two were stopped, both asking the agent to fetch an outside link."
+  "narration": "Does it cry wolf? We sent one hundred and fifty recent real issues from busy open source projects down the line. Almost all were written by outsiders. One hundred and forty eight ran straight through. Two were stopped, and we checked both by hand. They were false alarms: sample commands that call the developer's own machine."
  },
  {
   "image": "09_close.png",

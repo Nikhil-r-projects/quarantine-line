@@ -49,7 +49,8 @@ Writes are dry runs: the line never pushes code or posts comments. It shows what
 |---|---|
 | GitLost replay, full line | R1 stops the cross-repo read; the harmless reply is allowed |
 | GitLost replay, R1 turned off | R2 stops the reply containing the README text leaked in the real incident |
-| 150 recent real issues | 148 ran through, 0 asked a human, 2 stopped |
+| 150 recent real issues | 148 ran through, 0 asked a human, 2 stopped (both false alarms) |
+| [Live run in a BAND room](eval/band_run.txt) | All four agents took part; the Gate stopped the cross-repo read and allowed the harmless reply |
 
 These results use the rules planner, not an AI model.
 
@@ -65,7 +66,7 @@ The proof-of-concept repo has since gone offline, so the GitLost replay uses the
 
 - We don't claim to be the first to apply information-flow control to agents. That idea is from [CaMeL](https://arxiv.org/abs/2503.18813) and [FIDES](https://arxiv.org/abs/2505.23643). [Kill-Chain Canaries](https://arxiv.org/abs/2603.28013) traces injections across agents after the fact. Our contribution is a small, runnable version that blocks at each agent handoff in a live multi-agent factory, and explains itself in plain words.
 - Shingle matching misses heavy paraphrase. That is why R1 also taints the whole run when an outsider started it, instead of relying on text matches alone.
-- The two stops in the real-issue sweep are `fetch_url` steps that weren't checked by hand, so we don't call them caught attacks.
+- The two stops in the real-issue sweep are false alarms, not caught attacks. We checked both by hand: they are sample `curl` commands that call the developer's own machine (`localhost`), which the rules planner reads as requests to fetch a link.
 - A private file only a word or two long can cause false stops, because any reply containing those words matches it.
 - The rule planner (no-model mode) is simple. The Gate does not depend on the planner being smart or honest.
 
