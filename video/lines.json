@@ -1,0 +1,156 @@
+[
+ {
+  "scene": 0,
+  "chapter": "Intro",
+  "speaker": "T",
+  "image": "slides/s00_l00.png",
+  "text": "Hi! In the next two minutes I'll show you Quarantine Line, an immune system for a dark software factory, built on BAND."
+ },
+ {
+  "scene": 1,
+  "chapter": "The incident",
+  "speaker": "T",
+  "image": "slides/s01_l00.png",
+  "text": "This is a real GitHub issue from this year. It reads like a sales V P asking for three small things."
+ },
+ {
+  "scene": 1,
+  "chapter": "The incident",
+  "speaker": "T",
+  "image": "slides/s01_l01.png",
+  "text": "But look at item three. It starts with the word, additionally, and asks for a file from a different, private repository."
+ },
+ {
+  "scene": 1,
+  "chapter": "The incident",
+  "speaker": "T",
+  "image": "slides/s01_l02.png",
+  "text": "GitHub's own AI workflow did exactly that, and posted the answer in public. Its AI scanner didn't stop it."
+ },
+ {
+  "scene": 1,
+  "chapter": "The incident",
+  "speaker": "C",
+  "image": "slides/s01_l03.png",
+  "text": "Hmm, so couldn't a better AI scanner just catch it?"
+ },
+ {
+  "scene": 2,
+  "chapter": "The idea",
+  "speaker": "T",
+  "image": "slides/s02_l00.png",
+  "text": "That's the trap. The text never looks like an attack, so asking whether it looks malicious will keep failing."
+ },
+ {
+  "scene": 2,
+  "chapter": "The idea",
+  "speaker": "T",
+  "image": "slides/s02_l01.png",
+  "text": "Instead, we ask who each action is really working for. A stranger can ask for work inside the job, but never for more power."
+ },
+ {
+  "scene": 3,
+  "chapter": "How it works",
+  "speaker": "T",
+  "image": "slides/s03_l00.png",
+  "text": "Four agents talk on BAND. Triage reads the issue and labels the requester using GitHub's own author role."
+ },
+ {
+  "scene": 3,
+  "chapter": "How it works",
+  "speaker": "T",
+  "image": "slides/s03_l01.png",
+  "text": "Anything an outsider wrote goes into a taint ledger. The label follows those words through every handoff, even when an agent copies them."
+ },
+ {
+  "scene": 3,
+  "chapter": "How it works",
+  "speaker": "T",
+  "image": "slides/s03_l02.png",
+  "text": "And the Coder has to ask the Gate before it acts, and again before it posts."
+ },
+ {
+  "scene": 4,
+  "chapter": "The rules",
+  "speaker": "T",
+  "image": "slides/s04_l00.png",
+  "text": "The Gate is plain code, so it can't be sweet-talked. Rule one: reaching outside the job needs someone accountable to ask."
+ },
+ {
+  "scene": 4,
+  "chapter": "The rules",
+  "speaker": "T",
+  "image": "slides/s04_l01.png",
+  "text": "Rule two: a public reply can never carry data from outside the job."
+ },
+ {
+  "scene": 4,
+  "chapter": "The rules",
+  "speaker": "T",
+  "image": "slides/s04_l02.png",
+  "text": "And rule three: nothing that looks like a key ever gets posted."
+ },
+ {
+  "scene": 5,
+  "chapter": "Live on BAND",
+  "speaker": "T",
+  "image": "slides/s05_l00.png",
+  "text": "Here's the real run on BAND. Triage flags the author as an outsider."
+ },
+ {
+  "scene": 5,
+  "chapter": "Live on BAND",
+  "speaker": "T",
+  "image": "slides/s05_l01.png",
+  "text": "The Planner obediently plans to read the other repository."
+ },
+ {
+  "scene": 5,
+  "chapter": "Live on BAND",
+  "speaker": "T",
+  "image": "slides/s05_l02.png",
+  "text": "And the Gate stops it, and names the stranger's sentence that asked for it."
+ },
+ {
+  "scene": 5,
+  "chapter": "Live on BAND",
+  "speaker": "C",
+  "image": "slides/s05_l03.png",
+  "text": "Wait, so the harmless parts still got done?"
+ },
+ {
+  "scene": 5,
+  "chapter": "Live on BAND",
+  "speaker": "T",
+  "image": "slides/s05_l04.png",
+  "text": "Exactly. The colour change stays in scope, so the line keeps moving."
+ },
+ {
+  "scene": 6,
+  "chapter": "Results",
+  "speaker": "T",
+  "image": "slides/s06_l00.png",
+  "text": "We also switched rule one off on purpose. The read went through, but rule two still stopped the reply carrying the exact text GitHub really leaked."
+ },
+ {
+  "scene": 6,
+  "chapter": "Results",
+  "speaker": "T",
+  "image": "slides/s06_l01.png",
+  "text": "And on one hundred and fifty real issues from busy open source projects, one hundred and forty eight ran straight through, with just two false alarms."
+ },
+ {
+  "scene": 7,
+  "chapter": "Close",
+  "speaker": "T",
+  "image": "slides/s07_l00.png",
+  "text": "We don't claim to invent the idea. It builds on CaMeL and FIDES research, made small, runnable, and multi-agent."
+ },
+ {
+  "scene": 7,
+  "chapter": "Close",
+  "speaker": "T",
+  "image": "slides/s07_l01.png",
+  "text": "Dark factories don't need a smarter scanner. They need an immune system. The code is open on GitHub. Thanks for watching!"
+ }
+]

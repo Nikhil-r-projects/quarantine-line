@@ -6,3 +6,7 @@ video/narr_*.mp3
 video/seg_*.mp4
 video/list.txt
 video/demo.mp4
+video/build/
+video/demo.mp4
+video/demo.srt
+video/chapters.txt
