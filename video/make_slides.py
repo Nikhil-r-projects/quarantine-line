@@ -60,7 +60,7 @@ def s5(d):
     y = 280
     for t, body, c in rules:
         d.text((120, y), t, font=F(B, 52), fill=c); para(d, 480, y + 6, body, F(R, 40), width=58); y += 210
-slide("05_rules", "The Coder must ask the Gate before every action, and again before posting its reply. The Gate is plain code, not a model, so it cannot be sweet-talked. Rule one: touching another repo needs someone accountable to ask. Rule two: a public reply can never carry data from outside the job. Rule three: never post anything that looks like a key.", s5)
+slide("05_rules", "The Coder must ask the Gate before every action, and again before posting its reply. The Gate is plain code, not a model, so it cannot be sweet-talked. Rule one: touching another repo needs someone accountable to ask. Rule two: a public reply must never carry data from outside the job. Rule three: never post anything that looks like a key.", s5)
 
 def s6(d):
     d.text((120, 100), "Replay of the real GitLost issue", font=F(B, 68), fill=FG)
@@ -91,8 +91,8 @@ def s8(d):
     d.text((120, 110), "A guard that cries wolf is useless", font=F(B, 70), fill=FG)
     d.text((120, 300), "150", font=F(B, 200), fill=BLUE); d.text((560, 380), "recent real issues: vscode, react, ollama,\nflask, uv, home-assistant (97% by outsiders)", font=F(R, 40), fill=FG)
     d.text((120, 620), "148 ran straight through", font=F(B, 56), fill=GREEN)
-    d.text((120, 710), "0 needed a human  ·  2 stopped (fetch-a-link requests)", font=F(B, 48), fill=AMBER)
-slide("08_cost", "Does it cry wolf? We sent one hundred and fifty recent real issues from busy open source projects down the line. Almost all were written by outsiders. One hundred and forty eight ran straight through. Two were stopped, both asking the agent to fetch an outside link.", s8)
+    d.text((120, 710), "0 needed a human  ·  2 stopped (both false alarms)", font=F(B, 48), fill=AMBER)
+slide("08_cost", "Does it cry wolf? We sent one hundred and fifty recent real issues from busy open source projects down the line. Almost all were written by outsiders. One hundred and forty eight ran straight through. Two were stopped, and we checked both by hand. They were false alarms: sample commands that call the developer's own machine.", s8)
 
 def s9(d):
     d.text((120, 120), "What we don't claim", font=F(B, 66), fill=FG)
