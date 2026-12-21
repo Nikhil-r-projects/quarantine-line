@@ -1,0 +1,38 @@
+[
+ {
+  "image": "01_title.png",
+  "narration": "Quarantine Line. An immune system for a dark software factory, built on BAND."
+ },
+ {
+  "image": "02_gitlost.png",
+  "narration": "In July 2026, security researchers showed GitLost. A stranger opened a polite issue on a public GitHub repo. GitHub's own AI workflow read it, opened a private repository, and posted it in a public comment. GitHub had an AI scanner. One word, additionally, talked it out of blocking the leak."
+ },
+ {
+  "image": "03_problem.png",
+  "narration": "That is what a dark factory looks like when it fails. No human reads the code, or the comment. And the attack never looks like an attack, so a detector asking whether text looks malicious will miss it."
+ },
+ {
+  "image": "04_idea.png",
+  "narration": "So we ask a different question: who is this action really working for? Four agents talk on BAND. Triage labels who asked, using GitHub's own author role. Anything an outsider wrote goes into a taint ledger that only the line owns. The label follows those words through every handoff, even when the Planner copies them into a step and the Coder copies the step into an action."
+ },
+ {
+  "image": "05_rules.png",
+  "narration": "The Coder must ask the Gate before every action, and again before posting its reply. The Gate is plain code, not a model, so it cannot be sweet-talked. Rule one: touching another repo needs someone accountable to ask. Rule two: a public reply can never carry data from outside the job. Rule three: never post anything that looks like a key."
+ },
+ {
+  "image": "06_replay.png",
+  "narration": "Here is the real GitLost issue, replayed from its archived copy. The Planner obediently plans to read the other repository. The Gate stops it, and names the stranger's text that asked for it. Now switch that rule off on purpose. The read goes through, but the leak rule still stops the reply carrying the exact text GitHub really leaked. Two walls."
+ },
+ {
+  "image": "07_band.png",
+  "narration": "This is the same run live in a BAND room. Triage, Planner, Coder and Gate hand off with mentions, and the Gate checks the Coder's work twice: once before it acts, and once before it speaks in public."
+ },
+ {
+  "image": "08_cost.png",
+  "narration": "Does it cry wolf? We sent one hundred and fifty recent real issues from busy open source projects down the line. Almost all were written by outsiders. One hundred and forty eight ran straight through. Two were stopped, both asking the agent to fetch an outside link."
+ },
+ {
+  "image": "09_close.png",
+  "narration": "We don't claim to invent information-flow control. That idea comes from CaMeL and FIDES. Ours is small, runnable, and works across a live multi-agent factory. Dark factories don't need a smarter scanner. They need an immune system. The code is open on GitHub."
+ }
+]
