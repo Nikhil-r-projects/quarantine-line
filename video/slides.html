@@ -36,8 +36,8 @@ mark{background:var(--tape);padding:0 10px;border-radius:6px;color:var(--ink)}
 <div class="row" style="margin-top:84px;gap:36px">
 <div data-s="1" class="card" style="flex:1;height:330px"><div class="din" style="font-size:54px">Triage</div><p style="margin-top:22px">Who wrote this issue?</p></div>
 <div data-s="2" class="card" style="flex:1"><div class="din" style="font-size:54px">Planner</div><p style="margin-top:22px">Turns it into steps</p></div>
-<div data-s="3" class="card" style="flex:1"><div class="din" style="font-size:54px">Coder</div><p style="margin-top:22px">Does the work, drafts the reply</p></div>
-<div data-s="4" class="card" style="flex:1;background:var(--ink);color:#fff;border-color:var(--ink)"><div class="din" style="font-size:54px;color:var(--tape)">Gate</div><p style="margin-top:22px">Checks every action before it happens</p></div></div>
+<div data-s="3" class="card" style="flex:1"><div class="din" style="font-size:54px">Coder</div><p style="margin-top:22px">Holds no tools. Only proposes.</p></div>
+<div data-s="4" class="card" style="flex:1;background:var(--ink);color:#fff;border-color:var(--ink)"><div class="din" style="font-size:54px;color:var(--tape)">Gate</div><p style="margin-top:22px">Checks every action. Only its Executor runs them.</p></div></div>
 <div data-s="5" style="margin-top:70px"><div style="height:16px;border-radius:8px;background:repeating-linear-gradient(-45deg,var(--tape) 0 20px,var(--ink) 20px 40px)"></div><p style="font-size:44px;margin-top:34px">A stranger's words keep their <b>outsider</b> label through every handoff.</p></div></section>
 
 <section class="scene"><h2>The Gate is ordinary code. <span data-s="1" style="display:inline-block">You can't sweet-talk it.</span></h2>
@@ -64,6 +64,18 @@ mark{background:var(--tape);padding:0 10px;border-radius:6px;color:var(--ink)}
 <div data-s="2" style="margin-top:80px"><div style="display:flex;height:74px;gap:6px"><div style="flex:148;background:var(--ok);border-radius:8px 0 0 8px"></div><div data-s="3" style="flex:2;background:var(--stop);border-radius:0 8px 8px 0"></div></div>
 <div style="display:flex;justify-content:space-between;margin-top:28px;font-size:50px" class="din"><span class="ok">148 ran straight through</span><span data-s="3" class="stop">2 false alarms</span></div></div>
 <p class="m" style="position:absolute;bottom:76px;font-size:28px">Measured with the simple rules planner, not an AI model.</p></section>
+
+<section class="scene"><h2>Version 2.0: harder to get around</h2>
+<div style="margin-top:50px;font-size:42px">
+<div data-s="1" style="display:flex;gap:60px;padding:30px 0;border-top:3px solid var(--ink)"><b class="din" style="width:420px;flex:none;font-size:52px">One way in</b><span>The Coder holds no tools. The Executor runs each allowed action once, with a single-use ticket.</span></div>
+<div data-s="2" style="display:flex;gap:60px;padding:30px 0;border-top:3px solid var(--line)"><b class="din" style="width:420px;flex:none;font-size:52px">Per action</b><span>Even an owner can't make the agent read <code>.env</code> or write to another repo.</span></div>
+<div data-s="3" style="display:flex;gap:60px;padding:30px 0;border-top:3px solid var(--line)"><b class="din" style="width:420px;flex:none;font-size:52px">Provenance</b><span>A reply written from private data is stopped, even reworded.</span></div>
+<div data-s="4" style="display:flex;gap:60px;padding:30px 0;border-top:3px solid var(--line)"><b class="din" style="width:420px;flex:none;font-size:52px">Audit log</b><span>Hash-chained. An edited record is detected.</span></div></div></section>
+
+<section class="scene"><h2>Attacked on purpose</h2>
+<div class="row" style="margin-top:60px;align-items:flex-end;gap:60px"><div data-s="1" class="din" style="font-size:260px;line-height:.9">26/26</div><p data-s="1" style="font-size:44px;max-width:860px">attack cases handled: rewordings, exfiltration in new words, permission abuse, forged and replayed tickets, a crashing Gate</p></div>
+<div data-s="2" class="card" style="margin-top:80px;font-size:46px;border-color:var(--ok)"><b class="din ok" style="font-size:60px">0 new false alarms</b><br>Old and new code on the same 247 real issues made identical calls.</div>
+<p class="m" style="position:absolute;bottom:76px;font-size:28px">Hand-written attack cases, offline replay: eval/REDTEAM.md. Real-issue comparison: README.</p></section>
 
 <section class="scene" style="padding-top:250px"><p data-s="1" class="m" style="font-size:44px">Builds on CaMeL and FIDES research</p>
 <p data-s="2" class="din" style="font-size:72px;line-height:1.2;margin-top:34px;max-width:1500px">A small version you can run today, on a live team of agents</p>

@@ -50,13 +50,14 @@ with sync_playwright() as p:
         for k, l in enumerate(lines):
             if l:
                 s = LEAD + a["starts"][pos]; e = LEAD + a["ends"][pos + len(l) - 1]; pos += len(l) + 1
-                srt.append((t0 + s, t0 + e, l.replace("Band", "BAND").replace("Camel", "CaMeL").replace("Fides", "FIDES")))
+                srt.append((t0 + s, t0 + e, l.replace("Band", "BAND").replace("Camel", "CaMeL").replace("Fides", "FIDES").replace("dot env file", ".env file")))
                 if k: at.append(max(round((s - 0.12) * FPS), at[-1] + ANIM))
         for k, f in enumerate(at):
             end = at[k + 1] if k + 1 < len(at) else total
             for n in range(ANIM):
                 name = f"build/f_{i:02d}_{k}_{n:02d}.jpg"
-                page.evaluate("([i,k,p])=>show(i,k,p)", [i, k, (n + 1) / ANIM]); page.screenshot(path=name, type="jpeg", quality=95)
+                if not os.path.exists(name):  # frames are reused between builds; delete a scene's f_NN_* after changing its slide
+                    page.evaluate("([i,k,p])=>show(i,k,p)", [i, k, (n + 1) / ANIM]); page.screenshot(path=name, type="jpeg", quality=95)
                 frames.append((name, 1 if n < ANIM - 1 else end - f - ANIM + 1))
         wav = f"build/{i:02d}.wav"; wavs.append(wav)
         subprocess.run([FF, "-v", "error", "-y", "-i", mp3, "-af", f"adelay={int(LEAD*1000)}:all=1,apad", "-t", f"{total/FPS:.5f}", "-ar", "44100", "-ac", "2", wav], check=True)

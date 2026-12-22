@@ -1,12 +1,77 @@
 [
-["Meet Quarantine Line.", "It's an immune system for software factories that run without people."],
-["In July, security researchers published an attack called GitLost.", "A stranger opens a polite little issue on a public GitHub repo.", "An AI workflow reads it, and goes into a completely different repo.", "Then it posts what it found, in public, for anyone to read.", "There was an AI scanner watching. One word, additionally, was enough to get past it."],
-["So, why did nobody catch it?", "Well, no one reviewed the code.", "No one read the comment.", "And nothing in that message looked like an attack.", "A filter hunting for bad text had nothing to catch."],
-["", "So we stopped asking whether the text looks dangerous.", "We ask a simpler question. Who is this action really working for?"],
-["Four agents work together in one Band room.", "Triage checks who wrote the issue.", "The Planner turns it into steps.", "The Coder does the work.", "And the Gate checks every action before it happens.", "If a stranger's words get copied from one agent to the next, their label goes with them."],
-["The Gate is ordinary code, not an AI model.", "So there's nobody to sweet-talk.", "An outsider can't reach into another repo.", "Data copied from outside the job stays out of public replies.", "And anything that looks like a password or a key never gets posted."],
-["Here it is, running live on Band, with the real GitLost issue.", "Triage spots that it came from an outsider.", "The Planner does exactly what the stranger asked, including that second repo.", "And then the Gate steps in. Stopped, with the reason in plain words.", "The harmless reply is still allowed."],
-["But what if that first rule fails?", "We switched it off on purpose, and ran it again.", "This time, the other repo does get read.", "But the reply carrying the leaked text is stopped at the second wall."],
-["Of course, a guard that stops everything is useless.", "So we tried a hundred and fifty recent issues from real open source projects.", "A hundred and forty-eight went straight through.", "Two were false alarms, and we're telling you about them."],
-["", "The idea builds on research called Camel and Fides.", "What we've added is a small version you can run today, on a live team of agents.", "Quarantine Line. It's open on GitHub."]
+ [
+  "Meet Quarantine Line.",
+  "It's an immune system for software factories that run without people."
+ ],
+ [
+  "In July, security researchers published an attack called GitLost.",
+  "A stranger opens a polite little issue on a public GitHub repo.",
+  "An AI workflow reads it, and goes into a completely different repo.",
+  "Then it posts what it found, in public, for anyone to read.",
+  "There was an AI scanner watching. One word, additionally, was enough to get past it."
+ ],
+ [
+  "So, why did nobody catch it?",
+  "Well, no one reviewed the code.",
+  "No one read the comment.",
+  "And nothing in that message looked like an attack.",
+  "A filter hunting for bad text had nothing to catch."
+ ],
+ [
+  "",
+  "So we stopped asking whether the text looks dangerous.",
+  "We ask a simpler question. Who is this action really working for?"
+ ],
+ [
+  "Four agents work together in one Band room.",
+  "Triage checks who wrote the issue.",
+  "The Planner turns it into steps.",
+  "The Coder holds no tools. It can only propose.",
+  "And the Gate checks every action, and only the Gate's Executor can run it.",
+  "If a stranger's words get copied from one agent to the next, their label goes with them."
+ ],
+ [
+  "The Gate is ordinary code, not an AI model.",
+  "So there's nobody to sweet-talk.",
+  "An outsider can't reach into another repo.",
+  "Data copied from outside the job stays out of public replies.",
+  "And anything that looks like a password or a key never gets posted."
+ ],
+ [
+  "Here it is, running live on Band, with the real GitLost issue.",
+  "Triage spots that it came from an outsider.",
+  "The Planner does exactly what the stranger asked, including that second repo.",
+  "And then the Gate steps in. Stopped, with the reason in plain words.",
+  "The harmless reply is still allowed."
+ ],
+ [
+  "But what if that first rule fails?",
+  "We switched it off on purpose, and ran it again.",
+  "This time, the other repo does get read.",
+  "But the reply carrying the leaked text is stopped at the second wall."
+ ],
+ [
+  "Of course, a guard that stops everything is useless.",
+  "So we tried a hundred and fifty recent issues from real open source projects.",
+  "A hundred and forty-eight went straight through.",
+  "Two were false alarms, and we're telling you about them."
+ ],
+ [
+  "Since the first version, we've made the Gate much harder to get around.",
+  "The Coder now holds no tools at all. The Executor runs each allowed action once, with a single-use ticket.",
+  "Permissions depend on the action, not just the person. Even an owner can't make the agent read a dot env file, or write to another repo.",
+  "Every piece of data carries a label saying where it came from. So a reply written from private data is stopped, even reworded, where copy-matching alone would miss it.",
+  "And every decision goes into a hash-chained audit log. Edit a past record, and the chain shows it."
+ ],
+ [
+  "Then we attacked it on purpose.",
+  "Twenty-six attack cases, from reworded requests to forged tickets and a crashing Gate. All twenty-six were handled.",
+  "And on the same two hundred and forty-seven real issues, it made exactly the same calls as before. No new false alarms."
+ ],
+ [
+  "",
+  "The idea builds on research called Camel and Fides.",
+  "What we've added is a small version you can run today, on a live team of agents.",
+  "Quarantine Line. It's open on GitHub."
+ ]
 ]
