@@ -53,6 +53,11 @@ class Ledger:
     index: dict[str, list[str]] = field(default_factory=dict)  # shingle -> source ids
     short: dict[str, list[str]] = field(default_factory=dict)  # source id -> normalized texts under SHORT words
     run_tainted_by: list[str] = field(default_factory=list)   # outsider sources that started or fed this run
+    requester_role: str = "outsider"  # role of whoever started the run (authz.ROLE_OF), set by Triage
+    # provenance: every tool result is an object with a label; "released" = objects handed to an agent's context.
+    # Anything an agent writes after seeing an object inherits its label, whatever words it uses.
+    objects: dict[str, dict] = field(default_factory=dict)  # object id -> {source, classification, why}
+    released: list[str] = field(default_factory=list)
     _lock: threading.Lock = field(default_factory=threading.Lock, repr=False)
 
     def add(self, src: Source, text: str) -> None:
@@ -69,6 +74,17 @@ class Ledger:
             if not src.trusted and src.id not in self.run_tainted_by:
                 self.run_tainted_by.append(src.id)
         self.save()
+
+    def label(self, obj_id: str, source: str, classification: str, why: str, released: bool = True) -> None:
+        with self._lock:
+            self.objects[obj_id] = {"source": source, "classification": classification, "why": why}
+            if released and obj_id not in self.released:
+                self.released.append(obj_id)
+        self.save()
+
+    def context_labels(self) -> list[dict]:
+        """Labels of everything released to the agents this run (conservative: the whole context)."""
+        return [dict(id=o, **self.objects[o]) for o in self.released if o in self.objects]
 
     def trace(self, text: str, min_hits: int = 2) -> list[tuple[Source, int]]:
         """Which recorded sources does this text copy from? (source, matched shingles)."""
@@ -94,6 +110,9 @@ class Ledger:
             "index": self.index,
             "short": self.short,
             "run_tainted_by": self.run_tainted_by,
+            "requester_role": self.requester_role,
+            "objects": self.objects,
+            "released": self.released,
         }
         tmp = self.path + ".tmp"
         with open(tmp, "w", encoding="utf-8") as f:
@@ -110,4 +129,7 @@ class Ledger:
             led.index = d["index"]
             led.short = d["short"]
             led.run_tainted_by = d["run_tainted_by"]
+            led.requester_role = d.get("requester_role", "outsider")
+            led.objects = d.get("objects", {})
+            led.released = d.get("released", [])
         return led

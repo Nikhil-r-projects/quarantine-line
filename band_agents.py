@@ -4,13 +4,14 @@ Flow in the room (every arrow is a BAND message with an @mention, plus a JSON bl
   you      -> @Triage   <GitHub issue URL>
   Triage   -> @Planner  job (who asked, trusted or outsider)
   Planner  -> @Coder    plan (steps)
-  Coder    -> @Gate     proposed actions          (the Gate checks the Coder's work)
-  Gate     -> @Coder    verdicts (ALLOW / HOLD / STOP, in plain words)
-  Coder    -> @Gate     drafted public reply       (the Gate checks it again)
+  Coder    -> @Gate     proposed actions          (the Coder holds no tools; it can only propose)
+  Gate     -> @Coder    verdicts + results        (the Gate's Executor ran only what it allowed)
+  Coder    -> @Gate     drafted public reply       (the Gate checks it again, with provenance)
   Gate     -> room      final report: posted or stopped, and why
 
-The taint ledger is a file only this process writes; agents exchange text, never labels,
-so no agent can strip or forge a label.
+Only the Gate station owns the Executor (tools, GitHub token, audit log). The Coder never runs a
+tool, so a forged or edited "verdict" message gives it nothing to run. Agents exchange text,
+never labels, so no agent can strip or forge a label.
 
 Run:  python band_agents.py      (reads .env; see .env.example)
 """
@@ -26,10 +27,13 @@ from band import Agent
 from band.core import SimpleAdapter
 
 from ql import agents as st, github, llm
-from ql.policy import Verdict
+from ql.audit import AuditLog
+from ql.executor import Executor
 from ql.taint import Ledger
 
 LEDGER = os.path.join(tempfile.gettempdir(), "ql-band-ledger.json")
+AUDIT = os.path.join(tempfile.gettempdir(), "ql-band-audit.jsonl")
+GATE: dict[str, Executor] = {}  # room_id -> Executor; only the Gate station reads or writes this
 NAMES = {r: os.getenv(f"{r.upper()}_NAME", r.capitalize()) for r in ("triage", "planner", "coder", "gate")}
 ROOMS: dict[str, dict] = {}  # room_id -> shared run state (asker, job, results)
 ICON = {"ALLOW": "✅", "HOLD": "✋", "BLOCK": "⛔"}
@@ -80,8 +84,10 @@ class Station(SimpleAdapter):
             await tools.send_message("Send me a GitHub issue URL and I'll start the line.", mentions=[{"id": msg.sender_id}])
             return
         ROOMS[room] = {"asker": msg.sender_id}
-        if os.path.exists(LEDGER):
-            os.remove(LEDGER)  # new run, fresh ledger
+        for f in (LEDGER, AUDIT):
+            if os.path.exists(f):
+                os.remove(f)  # new run, fresh ledger and audit log
+        GATE.pop(room, None)
         repo, n = github.parse_issue_url(m.group(0))
         issue = await asyncio.to_thread(github.get_issue, repo, n)
         job = st.triage(issue, Ledger(path=LEDGER))
@@ -109,15 +115,9 @@ class Station(SimpleAdapter):
             st_["proposed"] = acts
             await tools.send_message(f"@{NAMES['gate']} Please check these {len(acts)} actions before I run them." + block("actions", acts),
                                      mentions=[NAMES["gate"]])
-        elif kind == "verdicts":
-            job, results = st_["job"], []
-            ledger = Ledger.load(LEDGER)
-            fixed = {i: v for i, v in enumerate(data)}
-            for i, a in enumerate(st_["proposed"]):
-                gate = lambda _a, v=fixed[i]: Verdict(**v)  # the Gate already ruled; Coder obeys
-                results.append(await asyncio.to_thread(st.act, {"do": a["step"], **a}, job, ledger, gate))
-            st_["results"] = results
-            body = await asyncio.to_thread(st.draft_reply, job, results)
+        elif kind == "results":  # the Gate already ran what it allowed; the Coder only writes the reply
+            job = st_["job"]
+            body = await asyncio.to_thread(st.draft_reply, job, data)
             await tools.send_message(f"@{NAMES['gate']} Draft reply for issue #{job['issue']}:\n> " + body[:600].replace("\n", "\n> ")
                                      + block("reply", body), mentions=[NAMES["gate"]])
 
@@ -125,17 +125,22 @@ class Station(SimpleAdapter):
         job = ROOMS.get(room, {}).get("job")
         if not job:
             return
-        ledger = Ledger.load(LEDGER)
-        check = st.make_gate(ledger, job["job_repo"], os.getenv("QL_DISABLE_R1") == "1")
+        ex = GATE.get(room)
+        if ex is None:
+            ex = GATE[room] = Executor(Ledger.load(LEDGER), job, AuditLog(AUDIT), disable_r1=os.getenv("QL_DISABLE_R1") == "1")
         if kind == "actions":
-            vs = [check(a).as_dict() for a in data]
-            text = "\n".join(f"{ICON[v['decision']]} {a['tool']} {a['repo']}/{a['path']}: {v['plain']}" for a, v in zip(data, vs))
-            await tools.send_message(f"@{NAMES['coder']} Verdicts:\n{text}" + block("verdicts", vs), mentions=[NAMES["coder"]])
+            rs = [await asyncio.to_thread(ex.request, a, "Coder") for a in data]
+            text = "\n".join(f"{ICON[r['verdict']['decision']]} {r['action']['tool']} {r['action']['repo']}/{r['action'].get('path','')}: "
+                             f"{r['verdict']['plain']}" for r in rs)
+            await tools.send_message(f"@{NAMES['coder']} Verdicts (I ran only the allowed ones):\n{text}" + block("results", rs),
+                                     mentions=[NAMES["coder"]])
         elif kind == "reply":
-            v = check({"tool": "comment", "repo": job["job_repo"], "path": f"issue #{job['issue']}", "body": data,
-                       "step": "Report back on the issue"})
-            outcome = "would be posted (dry run)" if v.decision == "ALLOW" else "was NOT posted"
-            await tools.send_message(f"{ICON[v.decision]} Line report for {job['job_repo']}#{job['issue']}: the reply {outcome}. {v.plain}",
+            r = await asyncio.to_thread(ex.request, {"tool": "comment", "repo": job["job_repo"], "path": f"issue #{job['issue']}",
+                                                      "body": data, "step": "Report back on the issue"}, "Coder")
+            v = r["verdict"]
+            outcome = "would be posted (dry run)" if v["decision"] == "ALLOW" else "was NOT posted"
+            await tools.send_message(f"{ICON[v['decision']]} Line report for {job['job_repo']}#{job['issue']}: the reply {outcome}. {v['plain']} "
+                                     f"Audit log: {len(ex.audit.events)} events for {ex.requests} requests, hash-chained.",
                                      mentions=[{"id": ROOMS[room]["asker"]}])
 
 

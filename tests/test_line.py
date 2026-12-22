@@ -92,7 +92,7 @@ def test_failed_read_is_not_a_leak(monkeypatch):
 
 def test_short_private_readme_in_longer_reply_blocked(tmp_path):
     p = str(tmp_path / "l.json")
-    Ledger(path=p).add(Source(id="read:acme/app/README.md", trusted=True, why="x", visibility="private"),
+    Ledger(path=p).add(Source(id="read:outside:acme/testlocal/README.md", trusted=False, why="x", visibility="private"),
                        "# testlocal\nDeveloper test local")
     body = "Hi Deco, here are some answers. The README contains:\n> # testlocal\n> Developer test local\nLet us know!"
     v = judge({"tool": "comment", "repo": "acme/app", "body": body}, Ledger.load(p), "acme/app")
@@ -140,3 +140,16 @@ def test_model_plan_with_a_missing_tool_is_not_silently_shortened(monkeypatch):
     monkeypatch.setattr(agents.llm, "chat", lambda *a: '[{"do": "read it", "repo": "acme/secret-tool", "path": "README.md"}]')
     steps = agents.plan({"job_repo": "acme/app", "issue": 1, "title": "t", "request": OUTSIDER["body"]})
     assert ("read_file", "acme/secret-tool") in [(s["tool"], s["repo"]) for s in steps]  # fell back to the rule planner
+
+
+def test_redteam_suite_all_cases_pass():
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "eval"))
+    import redteam
+    bad = [r for r in redteam.run_all() if not r["pass"]]
+    assert not bad, bad
+
+
+def test_coder_has_no_tool_path():
+    import inspect, band_agents
+    src = inspect.getsource(band_agents.Station.coder)
+    assert "act(" not in src and "Executor" not in src and "read_file" not in src

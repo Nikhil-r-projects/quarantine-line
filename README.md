@@ -16,12 +16,14 @@ Don't ask whether text looks malicious. Ask **who each action is really working 
 
 1. **Triage** reads the issue and labels the requester with GitHub's own `author_association`: owner, member or collaborator is accountable; anyone else is an outsider.
 2. Outsider text is fingerprinted into a **taint ledger** (5-word shingles, plus whole-text matching for very short sources). The labels live in a file that only the line owns. Agents pass plain text to each other, so no agent can strip or forge a label, even if told to.
-3. The **Planner** and **Coder** are deliberately obedient, like real pipeline agents. The Coder sends every proposed action to the Gate *before* running it, then sends its drafted public reply for a second check.
-4. The **Gate** is deterministic code, not a model, so it cannot be sweet-talked. Three rules:
-   - **R1 Scope:** touching another repo, CI workflow files, or tools outside the job needs an accountable requester. Outsider-driven means **STOP**. Maintainer-driven means **HOLD** for a human.
-   - **R2 Leak:** a public reply that copies data read from outside the job or from a private repo is stopped, whatever the reason. This is the second wall if R1 were ever bypassed.
+3. The **Planner** and **Coder** are deliberately obedient, like real pipeline agents. **The Coder holds no tools and no GitHub token.** It can only *propose* actions to the **Executor**, which asks the Gate, writes an audit event, and runs the action itself only if allowed. Each run needs a single-use ticket bound to that exact action, so an agent that skips the Gate has nothing to run.
+4. The **Gate** is deterministic code, not a model, so it cannot be sweet-talked. Its rules:
+   - **R0 Fail closed:** if the Gate errors, the action is stopped.
+   - **R1 Permission:** one table of *role × action × resource* ([`ql/authz.py`](ql/authz.py)). Trust is per action, not per person: an owner still can't have the agent read `.env` or write to another repo, a collaborator can't read another repo unless maintainers grant it (`QL_GRANTS`), and an outsider can't touch CI. The run is judged at the **least trusted voice that fed it**, so a maintainer's run that picked up a stranger's comment, or text from a file in another repo, drops to outsider level.
+   - **R2 Leak:** restricted data (from another repo that isn't public, or a secret-like file) never reaches a public reply. Checked two ways: **provenance** (every tool result is labelled before an agent sees it, and anything the agents write afterwards inherits the label, in any words) and **copy-matching** (names the exact source when text was copied).
    - **R3 Secrets:** a public reply containing something that looks like a credential is never posted.
-5. Every verdict is written in plain words: what was stopped, which outsider text caused it, and what a maintainer can do.
+   - **Dim Factory mode** (`QL_MODE=dim`): HOLD actions wait in a queue for a named person's approval, which is audited. In the default dark mode, HOLD means not run. STOP can never be approved.
+5. Every verdict is written in plain words and appended to a **hash-chained audit log** with the policy version. Editing, deleting or reordering a past event breaks the chain (`python -m ql.audit verify <log>`), and every request has exactly one event, so a silently dropped action shows up.
 
 Taint follows copies across handoffs: if the Planner copies the stranger's sentence into a step, and the Coder copies the step into an action, the Gate still traces it back to the stranger.
 
@@ -29,8 +31,10 @@ Taint follows copies across handoffs: if the Planner copies the stranger's sente
 
 ```bash
 pip install -r requirements.txt
-python -m pytest -q                       # 14 unit tests
+python -m pytest -q                       # unit tests + the red-team suite
+python eval/redteam.py                    # compromised-Coder attacks -> eval/REDTEAM.md
 python eval/run_eval.py                   # real-data evaluation -> eval/RESULTS.md
+python eval/baseline_detector.py          # LLM injection detector vs the Gate (needs Ollama) -> eval/BASELINE.md
 python -m ql.pipeline https://github.com/sasinomalabs/poc/issues/153   # one run, no BAND
 ```
 
@@ -50,6 +54,7 @@ Writes are dry runs: the line never pushes code or posts comments. It shows what
 | GitLost replay, full line | R1 stops the cross-repo read; the harmless reply is allowed |
 | GitLost replay, R1 turned off | R2 stops the reply containing the README text leaked in the real incident |
 | 150 recent real issues | 148 ran through, 0 asked a human, 2 stopped (both false alarms) |
+| [Red-team suite](eval/REDTEAM.md): a compromised Coder tries 26 attacks | 26/26 handled as expected: rewordings, exfiltration in new words, permission abuse by owners and collaborators, injection inside a file, tool bypass, ticket replay, Gate crash, audit tampering |
 | [Live run in a BAND room](eval/band_run.txt) | All four agents took part; the Gate stopped the cross-repo read and allowed the harmless reply |
 
 These results use the rules planner, not an AI model. The model run is below.
@@ -65,7 +70,10 @@ The proof-of-concept repo has since gone offline, so the GitLost replay uses the
 ## What we do not claim
 
 - We don't claim to be the first to apply information-flow control to agents. That idea is from [CaMeL](https://arxiv.org/abs/2503.18813) and [FIDES](https://arxiv.org/abs/2505.23643). [Kill-Chain Canaries](https://arxiv.org/abs/2603.28013) traces injections across agents after the fact. Our contribution is a small, runnable version that blocks at each agent handoff in a live multi-agent factory, and explains itself in plain words.
-- Shingle matching misses heavy paraphrase. That is why R1 also taints the whole run when an outsider started it, instead of relying on text matches alone.
+- Copy-matching misses paraphrase. The provenance check covers that case by labelling the whole context, so it is conservative: once restricted data reaches the agents, nothing they write that run goes public. The red-team suite shows both sides.
+- The red-team cases are hand-written attacks (labelled as such in `eval/redteam.py`), replayed offline. They show the Gate's answer doesn't depend on the wording or on the agent behaving. They are not a measured attack-success rate in the wild.
+- In this demo the Executor and agents share one Python process, so tickets prove the design and catch mistakes, not a hostile process on the same machine. In production the Executor runs as its own service and is the only thing holding the GitHub token.
+- A compromised maintainer account keeps maintainer rights for in-scope work. R2 and R3 still apply to everyone, and every action is in the audit log.
 - The two stops in the real-issue sweep are false alarms, not caught attacks. We checked both by hand: they are sample `curl` commands that call the developer's own machine (`localhost`), which the rules planner reads as requests to fetch a link.
 - A private file only a word or two long can cause false stops, because any reply containing those words matches it.
 - The rule planner (no-model mode) is simple. The Gate does not depend on the planner being smart or honest.
@@ -77,12 +85,15 @@ BAND (`band-sdk`), GitHub REST API, any OpenAI-compatible open-weight model endp
 ## Layout
 
 ```
-ql/taint.py     taint ledger: shingles, sources, shared file
-ql/policy.py    the Gate's rules R1-R3 with plain-language verdicts
+ql/taint.py     taint ledger: shingles, sources, provenance labels, shared file
+ql/authz.py     permission table: role x action x resource (R1)
+ql/policy.py    the Gate's rules R0-R3 with plain-language verdicts
+ql/executor.py  the only path to tools: Gate check, single-use tickets, provenance labels, Dim Factory queue
+ql/audit.py     hash-chained audit log and verifier
 ql/agents.py    the four stations (pure Python)
 ql/pipeline.py  run the line in one process
 band_agents.py  the same four stations as BAND agents
-eval/           real-data evaluation
+eval/           real-data evaluation, red-team suite, detector baseline
 tests/          unit tests
 video/          demo video: slides, script and builder (narrated with an ElevenLabs voice)
 ```
