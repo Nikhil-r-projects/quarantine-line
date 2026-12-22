@@ -1,5 +1,17 @@
 # Quarantine Line
 
+<p align="center"><img src="docs/cover.png" alt="Quarantine Line: four AI agents on BAND, and a Gate that stops a stranger's words from steering them" width="100%"></p>
+
+<p align="center">
+<img src="https://img.shields.io/badge/BAND-4%20agents-F2B90F?style=flat-square">
+<img src="https://img.shields.io/badge/red--team-26%2F26-2FA36F?style=flat-square">
+<img src="https://img.shields.io/badge/tests-16%20passing-2FA36F?style=flat-square">
+<img src="https://img.shields.io/badge/python-3.11%2B-23529A?style=flat-square">
+<img src="https://img.shields.io/badge/license-MIT-6A6D75?style=flat-square">
+</p>
+
+<p align="center"><a href="docs/presentation.pdf">Presentation (PDF)</a> · <a href="eval/REDTEAM.md">Red-team results</a> · <a href="eval/RESULTS.md">Real-data results</a> · <a href="eval/band_run.txt">Live BAND transcript</a></p>
+
 **An immune system for a dark software factory.** Four agents on [BAND](https://band.ai) turn a GitHub issue into work with no human in the loop. One of them, the **Gate**, decides whether each action is working for someone accountable, and stops the line if a stranger's words are steering it.
 
 Built for the Starfield Labs × BAND **Dark Factory Hackathon** (Dec 2026).
