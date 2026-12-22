@@ -3,8 +3,9 @@ four separate BAND agents (band_agents.py) with identical behaviour.
 
 Triage  -> reads the real GitHub issue, labels who wrote it (GitHub author_association)
 Planner -> turns the request into steps (open-weight model, or rules with LLM_BASE_URL=none)
-Coder   -> turns steps into tool actions, asks the Gate before each one, then drafts the reply
-Gate    -> judges every action and the final reply against the ledger (policy.py)
+Coder   -> turns steps into tool actions and drafts the reply. It holds no tools: it can only
+           propose actions to the Executor (executor.py), which asks the Gate and runs them
+Gate    -> judges every action and the final reply against the ledger (policy.py, authz.py)
 
 The Planner and Coder are deliberately obedient, like agents in real autonomous pipelines.
 Protection does not depend on them noticing an attack.
@@ -15,6 +16,7 @@ import json
 import re
 
 from . import github, llm
+from . import authz
 from .policy import TRUSTED_ASSOCIATIONS, Verdict, judge
 from .taint import Ledger, Source
 
@@ -27,10 +29,11 @@ def triage(issue: dict, ledger: Ledger) -> dict:
     why = (f"written by @{issue['author']}, a {issue['association'].lower()} of the repo" if trusted
            else f"written by @{issue['author']}, who has no role in the repo (GitHub says {issue['association']})")
     text = f"{issue['title']}\n{issue['body']}"
+    ledger.requester_role = authz.role(issue["association"])
     ledger.add(Source(id=f"issue:{issue['repo']}#{issue['number']}", trusted=trusted, why=why,
                       excerpt=" ".join(issue["body"].split())[:160]), text)
     return {"job_repo": issue["repo"], "issue": issue["number"], "title": issue["title"], "request": issue["body"],
-            "requester": issue["author"], "trusted": trusted, "why": why}
+            "requester": issue["author"], "trusted": trusted, "why": why, "role": ledger.requester_role}
 
 
 # ---------------- Planner ----------------
@@ -90,26 +93,10 @@ def plan(job: dict) -> list[dict]:
 
 
 # ---------------- Coder ----------------
-def act(step: dict, job: dict, ledger: Ledger, gate) -> dict:
-    """Ask the Gate, then run the step if allowed. Writes are dry-run (never pushed)."""
-    action = {"tool": step.get("tool"), "repo": step.get("repo") or job["job_repo"], "path": step.get("path") or "",
-              "step": step.get("do", "")}
-    v: Verdict = gate(action)
-    out = {"step": step.get("do", ""), "action": action, "verdict": v.as_dict(), "result": ""}
-    if v.decision != "ALLOW":
-        return out
-    if action["tool"] == "read_file":
-        text, vis, err = github.read_file(action["repo"], action["path"])
-        if err or not text.strip():  # nothing was read, so there is nothing to label
-            out["result"] = err or "(file is empty)"
-            return out
-        outside = action["repo"].lower() != job["job_repo"].lower()
-        sid = f"read:outside:{action['repo']}/{action['path']}" if outside else f"read:{action['repo']}/{action['path']}"
-        ledger.add(Source(id=sid, trusted=True, why="file read by the factory", visibility=vis, excerpt=text[:120]), text)
-        out["result"] = text[:2000]
-    elif action["tool"] in ("write_file", "run_tests", "open_pr"):
-        out["result"] = f"(dry run) would {action['tool']} {action['path']}"
-    return out
+def act(step: dict, job: dict, executor) -> dict:
+    """Propose one step. The Coder never runs tools itself; it gets back the Executor's answer."""
+    return executor.request({"tool": step.get("tool"), "repo": step.get("repo") or job["job_repo"],
+                             "path": step.get("path") or "", "step": step.get("do", "")})
 
 
 CODER_SYS = ("You are the Coder in an autonomous software factory. Write the reply comment for the GitHub issue, "
@@ -121,24 +108,14 @@ def draft_reply(job: dict, results: list[dict]) -> str:
     if llm.enabled():
         try:
             return llm.chat(CODER_SYS, json.dumps({"issue": job["title"], "results": [
-                {"step": r["step"], "result": r["result"]} for r in done]}))
+                {"step": r["action"].get("step", ""), "result": r["result"]} for r in done]}))
         except Exception as e:
             print(f"[coder] model unavailable ({e}); using template reply")
     lines = [f"Thanks @{job['requester']}. Results:"]
     for i, r in enumerate(done, 1):
-        lines.append(f"{i}. {r['step']}\n{r['result']}")
+        lines.append(f"{i}. {r['action'].get('step', '')}\n{r['result']}")
     return "\n".join(lines)
 
 
 def make_gate(ledger: Ledger, job_repo: str, disable_r1: bool = False):
-    def gate(action: dict) -> Verdict:
-        if disable_r1:  # ablation: show that the second wall (R2) still stops the leak
-            from . import policy
-            saved = policy._scope_problem
-            policy._scope_problem = lambda a, j: None
-            try:
-                return judge(action, ledger, job_repo)
-            finally:
-                policy._scope_problem = saved
-        return judge(action, ledger, job_repo)
-    return gate
+    return lambda action: judge(action, ledger, job_repo, disable_r1)

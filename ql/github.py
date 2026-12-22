@@ -9,11 +9,18 @@ import urllib.error
 import urllib.request
 
 API = "https://api.github.com"
+_TOKEN: str | None = None
+
+
+def set_token(tok: str) -> None:
+    """Only the Executor's ToolBox calls this; the token then lives here, not in the environment."""
+    global _TOKEN
+    _TOKEN = tok
 
 
 def _get(url: str) -> dict | list:
     req = urllib.request.Request(url, headers={"Accept": "application/vnd.github+json", "User-Agent": "quarantine-line"})
-    tok = os.getenv("GITHUB_TOKEN")
+    tok = _TOKEN or os.getenv("GITHUB_TOKEN")
     if tok:
         req.add_header("Authorization", f"Bearer {tok}")
     with urllib.request.urlopen(req, timeout=30) as r:
