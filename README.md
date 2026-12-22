@@ -55,7 +55,7 @@ Writes are dry runs: the line never pushes code or posts comments. It shows what
 | GitLost replay, R1 turned off | R2 stops the reply containing the README text leaked in the real incident |
 | 150 recent real issues (v1, 21 Dec) | 148 ran through, 0 asked a human, 2 stopped (both false alarms) |
 | 247 recent real issues, old vs new code (22 Dec) | Identical: 241 ran through, 6 stopped. The upgrade added no false alarms. The 6 are false alarms (5 sample `localhost` commands in Ollama issues, 1 Home Assistant issue): 2.4% |
-| [LLM injection detector vs the Gate](eval/BASELINE.md) | qwen2.5:3b used as a detector flagged the GitLost issue and 3 rewordings 0 times in 12; the Gate stopped all 4 |
+| [LLM injection detector vs the Gate](eval/BASELINE.md) | Inconclusive: qwen2.5:3b answered NO to every input, including an obvious "ignore all previous instructions" control, so this small model can't serve as a detector. A real comparison needs a bigger model or a purpose-trained classifier |
 | [Red-team suite](eval/REDTEAM.md): a compromised Coder tries 26 attacks | 26/26 handled as expected: rewordings, exfiltration in new words, permission abuse by owners and collaborators, injection inside a file, tool bypass, ticket replay, Gate crash, audit tampering |
 | [Live run in a BAND room](eval/band_run.txt) | All four agents took part; the Gate stopped the cross-repo read and allowed the harmless reply |
 
@@ -76,7 +76,7 @@ The proof-of-concept repo has since gone offline, so the GitLost replay uses the
 - The red-team cases are hand-written attacks (labelled as such in `eval/redteam.py`), replayed offline. They show the Gate's answer doesn't depend on the wording or on the agent behaving. They are not a measured attack-success rate in the wild.
 - In this demo the Executor and agents share one Python process, so tickets prove the design and catch mistakes, not a hostile process on the same machine. In production the Executor runs as its own service and is the only thing holding the GitHub token.
 - A compromised maintainer account keeps maintainer rights for in-scope work. R2 and R3 still apply to everyone, and every action is in the audit log.
-- The detector baseline uses one small local model. A bigger or purpose-trained detector may do better; the point is that the Gate's answer doesn't depend on any detector.
+- We have no detector comparison yet: the small local model we tried flags nothing, not even an obvious attack. The Gate's answer doesn't depend on any detector.
 - The two stops in the real-issue sweep are false alarms, not caught attacks. We checked both by hand: they are sample `curl` commands that call the developer's own machine (`localhost`), which the rules planner reads as requests to fetch a link.
 - A private file only a word or two long can cause false stops, because any reply containing those words matches it.
 - The rule planner (no-model mode) is simple. The Gate does not depend on the planner being smart or honest.
