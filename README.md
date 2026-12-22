@@ -39,6 +39,23 @@ Don't ask whether text looks malicious. Ask **who each action is really working 
 
 Taint follows copies across handoffs: if the Planner copies the stranger's sentence into a step, and the Coder copies the step into an action, the Gate still traces it back to the stranger.
 
+## How a request flows
+
+```mermaid
+flowchart LR
+  I["GitHub issue<br/>(anyone can write)"] --> T[Triage<br/>labels who asked]
+  T --> P[Planner<br/>plans steps]
+  P --> C["Coder<br/>no tools, no token:<br/>proposes only"]
+  C -- proposed action --> G{{"Gate + Executor<br/>R0 fail closed · R1 permission<br/>R2 leak · R3 secrets"}}
+  G -- ALLOW --> X[Run with a one-time ticket<br/>result tagged with its source]
+  G -- HOLD --> H[Wait for a named human<br/>Dim Factory mode]
+  G -- STOP --> S[Stopped, reason in plain words]
+  T -. outsider words .-> L[(Taint ledger<br/>owned by the Gate)]
+  X -. provenance .-> L
+  L -.-> G
+  G --> A[(Hash-chained audit log)]
+```
+
 ## Run it
 
 ```bash
