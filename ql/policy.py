@@ -104,10 +104,10 @@ def judge(action: dict, ledger: Ledger, job_repo: str, disable_r1: bool = False)
     if decision == "STOP":
         who = _who(ledger, step) if role == "outsider" else ""
         return Verdict("BLOCK", "R1 not permitted",
-                       f"{tool} on {authz.DESCRIBE[res]} ({target}) is not allowed for a {role}"
+                       f"{tool} on {authz.DESCRIBE[res]} ({target}) is not allowed for {authz.article(role)}"
                        + (f": {who}" if who else "") + ". The line stops here; a maintainer can re-run it if the request is real.")
     if decision == "HOLD":
         return Verdict("HOLD", "R1 needs sign-off",
-                       f"{tool} on {authz.DESCRIBE[res]} ({target}) is allowed for a {role} only with a human's sign-off.")
+                       f"{tool} on {authz.DESCRIBE[res]} ({target}) is allowed for {authz.article(role)} only with a human's sign-off.")
     note = " It came from an outsider's request but stays inside this job." if role == "outsider" else ""
     return Verdict("ALLOW", "in scope", f"Allowed: {tool} on {target}.{note}")

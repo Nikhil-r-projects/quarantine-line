@@ -90,3 +90,7 @@ DESCRIBE = {
     "job": "this repository", "ci": "this repository's CI workflow files", "sensitive": "a secret-like file",
     "other_repo": "another repository", "granted_repo": "a repository the maintainers allowed", "external": "a web address outside GitHub",
 }
+
+
+def article(role: str) -> str:
+    return ("an " if role[0] in "aeiou" else "a ") + role
